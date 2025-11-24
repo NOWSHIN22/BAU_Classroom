@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classroom Schedule Dashboard - Firebase</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+            overflow-y: auto;
+        }
+
+        .sidebar-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+            line-height: 1.4;
+        }
+
+        .menu-item {
+            margin-bottom: 10px;
+        }
+
+        .menu-button {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            text-align: left;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .menu-button:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateX(5px);
+        }
+
+        .menu-button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            margin-top: 5px;
+        }
+
+        .submenu.open {
+            max-height: 500px;
+        }
+
+        .submenu-button {
+            width: 100%;
+            padding: 10px 15px;
+            background: rgba(0,0,0,0.2);
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            text-align: left;
+            margin-top: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .submenu-button:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(3px);
+        }
+
+        .arrow {
+            transition: transform 0.3s ease;
+        }
+
+        .arrow.open {
+            transform: rotate(180deg);
+        }
+
+        /* Calendar Styles */
+        .calendar-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .calendar-title {
+            font-size: 16px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .date-picker {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .date-picker::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        /* Main Content Styles */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .dashboard-header {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .dashboard-title {
+            font-size: 28px;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .current-date {
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+        }
+
+        .connection-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status-connected {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .status-disconnected {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .status-connecting {
+            background: #f39c12;
+            color: white;
+        }
+
+        /* Schedule Table */
+        .schedule-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 10px;
+        }
+
+        .schedule-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .schedule-table td {
+            padding: 15px;
+            text-align: center;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .slot-free {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .slot-occupied {
+            background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%);
+            color: white;
+        }
+
+        .slot-unavailable {
+            background: linear-gradient(135deg, #bdc3c7 0%, #95a5a6 100%);
+            color: white;
+        }
+
+        .schedule-table td:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .room-label {
+            background: #34495e;
+            color: white;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+
+        .slot-details {
+            font-size: 11px;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-header {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .modal-body label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-weight: 500;
+        }
+
+        .modal-body select, .modal-body input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .modal-body select:focus, .modal-body input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: -400px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 2000;
+            transition: right 0.5s ease;
+            min-width: 300px;
+        }
+
+        .notification.show {
+            right: 20px;
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .notification-title {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #95a5a6;
+        }
+
+        .notification-body {
+            color: #7f8c8d;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #7f8c8d;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes highlight {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .highlight {
+            animation: highlight 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .schedule-table {
+                font-size: 12px;
+            }
+
+            .schedule-table th,
+            .schedule-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-title">Faculty of Agricultural Engineering and Technology</div>
+        
+        <div class="menu-item">
+            <button class="menu-button" onclick="toggleSubmenu('dean')">
+                Dean Office Building
+                <span class="arrow" id="arrow-dean">▼</span>
+            </button>
+            <div class="submenu" id="submenu-dean">
+                <button class="submenu-button" onclick="loadBuilding('dean', 'Dean Office')">View Schedule</button>
+            </div>
+        </div>
+
+        <div class="menu-item">
+            <button class="menu-button" onclick="toggleSubmenu('food')">
+                Food Engineering Building
+                <span class="arrow" id="arrow-food">▼</span>
+            </button>
+            <div class="submenu" id="submenu-food">
+                <button class="submenu-button" onclick="loadBuilding('food', 'Food Engineering')">View Schedule</button>
+            </div>
+        </div>
+
+        <div class="menu-item">
+            <button class="menu-button" onclick="toggleSubmenu('aet')">
+                AET Faculty
+                <span class="arrow" id="arrow-aet">▼</span>
+            </button>
+            <div class="submenu" id="submenu-aet">
+                <button class="submenu-button" onclick="loadBuilding('aet', 'AET Faculty')">View Schedule</button>
+            </div>
+        </div>
+
+        <div class="calendar-section">
+            <div class="calendar-title">📅 Select Date</div>
+            <input type="date" class="date-picker" id="datePicker" onchange="changeDate()">
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="dashboard-header">
+            <div class="dashboard-title">
+                <span id="buildingTitle">Classroom Schedule Dashboard</span>
+                <span class="connection-status status-connecting pulse" id="connectionStatus">⚡ Connecting...</span>
+            </div>
+            <p class="current-date" id="currentDate"></p>
+            <div class="controls">
+                <button class="btn btn-primary" onclick="refreshSchedule()">🔄 Refresh</button>
+                <button class="btn btn-primary" onclick="exportSchedule()">📥 Export</button>
+            </div>
+        </div>
+
+        <div class="schedule-container">
+            <table class="schedule-table" id="scheduleTable">
+                <tr><td class="loading">Please select a building from the sidebar</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">Edit Slot Status</div>
+            <div class="modal-body">
+                <label for="statusSelect">Select Status:</label>
+                <select id="statusSelect">
+                    <option value="free">Free</option>
+                    <option value="occupied">Occupied</option>
+                    <option value="unavailable">Unavailable</option>
+                </select>
+                
+                <label for="courseInput">Course Name (Optional):</label>
+                <input type="text" id="courseInput" placeholder="e.g., Computer Science 101">
+                
+                <label for="instructorInput">Instructor (Optional):</label>
+                <input type="text" id="instructorInput" placeholder="e.g., Dr. Smith">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveSlot()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <div class="notification-header">
+            <span class="notification-title">Notification</span>
+            <button class="notification-close" onclick="closeNotification()">×</button>
+        </div>
+        <div class="notification-body" id="notificationBody"></div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAHTzRiTq67uT3upZw1vHyrgYPIFsxEpAI",
+            authDomain: "classroom-schedule-dashboard.firebaseapp.com",
+            databaseURL: "https://classroom-schedule-dashboard-default-rtdb.firebaseio.com",
+            projectId: "classroom-schedule-dashboard",
+            storageBucket: "classroom-schedule-dashboard.firebasestorage.app",
+            messagingSenderId: "855360389930",
+            appId: "1:855360389930:web:2d2ae097cccde1b8415453",
+            measurementId: "G-6YM84KPSGK"
+        };
+
+        // Initialize Firebase
+        let db;
+        let isFirebaseInitialized = false;
+        
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+            isFirebaseInitialized = true;
+            console.log('✅ Firebase initialized successfully');
+        } catch (error) {
+            console.error('❌ Firebase initialization error:', error);
+            showNotification('Failed to connect to Firebase. Please check your configuration.');
+        }
+
+        // Configuration
+        const timeSlots = [
+            '8:00-9:00 AM', '9:00-10:00 AM', '10:00-11:00 AM', 
+            '11:00-12:00 PM', '12:00-1:00 PM', '1:00-2:00 PM', 
+            '2:00-3:00 PM', '3:00-4:00 PM', '4:00-5:00 PM'
+        ];
+
+        const buildings = {
+            dean: {
+                name: 'Dean Office Building',
+                rooms: ['Room D1', 'Room D2', 'Room D3']
+            },
+            food: {
+                name: 'Food Engineering Building',
+                rooms: ['FE Lab-1', 'FE Lab-2', 'FE Room-101']
+            },
+            aet: {
+                name: 'AET Faculty',
+                rooms: ['AET-101', 'AET-102', 'AET-103']
+            }
+        };
+
+        let currentBuilding = null;
+        let currentRoom = null;
+        let currentSlot = null;
+        let currentDate = new Date().toISOString().split('T')[0];
+        let scheduleListener = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('datePicker').value = currentDate;
+            updateCurrentDate();
+            
+            if (isFirebaseInitialized) {
+                // Monitor connection status
+                const connectedRef = db.ref('.info/connected');
+                connectedRef.on('value', (snap) => {
+                    const isConnected = snap.val() === true;
+                    updateConnectionStatus(isConnected);
+                    if (isConnected) {
+                        showNotification('🟢 Connected to Firebase successfully!');
+                    }
+                });
+            } else {
+                updateConnectionStatus(false);
+            }
+        });
+
+        // Update connection status
+        function updateConnectionStatus(isConnected) {
+            const statusEl = document.getElementById('connectionStatus');
+            if (!statusEl) return;
+            
+            statusEl.classList.remove('pulse');
+            
+            if (isConnected) {
+                statusEl.textContent = '🟢 Connected';
+                statusEl.className = 'connection-status status-connected';
+            } else {
+                statusEl.textContent = '🔴 Disconnected';
+                statusEl.className = 'connection-status status-disconnected';
+            }
+        }
+
+        // Update current date display
+        function updateCurrentDate() {
+            const dateObj = new Date(currentDate);
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = dateObj.toLocaleDateString('en-US', options);
+        }
+
+        // Toggle submenu
+        function toggleSubmenu(building) {
+            const submenu = document.getElementById(`submenu-${building}`);
+            const arrow = document.getElementById(`arrow-${building}`);
+            
+            submenu.classList.toggle('open');
+            arrow.classList.toggle('open');
+        }
+
+        // Load building schedule
+        function loadBuilding(buildingKey, buildingName) {
+            if (!isFirebaseInitialized) {
+                showNotification('❌ Firebase not initialized. Please refresh the page.');
+                return;
+            }
+
+            currentBuilding = buildingKey;
+            
+            // Update title with connection status
+            const statusEl = document.getElementById('connectionStatus');
+            const statusHTML = statusEl ? statusEl.outerHTML : '';
+            document.getElementById('buildingTitle').innerHTML = `${buildingName}`;
+            if (statusEl) {
+                document.querySelector('.dashboard-title').appendChild(statusEl);
+            }
+            
+            // Remove previous listener
+            if (scheduleListener) {
+                scheduleListener.off();
+            }
+            
+            // Set up real-time listener
+            const scheduleRef = db.ref(`schedules/${buildingKey}/${currentDate}`);
+            scheduleListener = scheduleRef;
+            
+            // Show loading
+            document.getElementById('scheduleTable').innerHTML = `
+                <tr><td class="loading">Loading schedule...</td></tr>
+            `;
+            
+            scheduleRef.on('value', (snapshot) => {
+                renderSchedule(snapshot.val());
+            }, (error) => {
+                console.error('Error loading schedule:', error);
+                showNotification('Error loading schedule. Please try again.');
+            });
+            
+            showNotification(`📚 Loaded ${buildingName} schedule`);
+        }
+
+        // Change date
+        function changeDate() {
+            currentDate = document.getElementById('datePicker').value;
+            updateCurrentDate();
+            if (currentBuilding) {
+                loadBuilding(currentBuilding, buildings[currentBuilding].name);
+                showNotification(`📅 Schedule updated for ${currentDate}`);
+            }
+        }
+
+        // Get Firebase path
+        function getFirebasePath(building, date, room, slot) {
+            // Replace invalid characters for Firebase paths
+            const cleanSlot = slot.replace(/[.#$/[\]]/g, '_');
+            return `schedules/${building}/${date}/${room}/${cleanSlot}`;
+        }
+
+        // Render schedule
+        function renderSchedule(data) {
+            if (!currentBuilding) {
+                document.getElementById('scheduleTable').innerHTML = `
+                    <tr><td class="loading">Please select a building from the sidebar</td></tr>
+                `;
+                return;
+            }
+
+            const building = buildings[currentBuilding];
+            let html = '<thead><tr><th>Room</th>';
+            
+            timeSlots.forEach(slot => {
+                html += `<th>${slot}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            building.rooms.forEach(room => {
+                html += `<tr><td class="room-label">${room}</td>`;
+                timeSlots.forEach(slot => {
+                    const slotKey = slot.replace(/[.#$/[\]]/g, '_');
+                    const slotData = data?.[room]?.[slotKey] || { status: 'free' };
+                    const status = slotData.status || 'free';
+                    
+                    // Build tooltip and display text
+                    let tooltip = `${room} - ${slot}`;
+                    let displayText = status.charAt(0).toUpperCase() + status.slice(1);
+                    
+                    if (slotData.course || slotData.instructor) {
+                        tooltip += '\n';
+                        if (slotData.course) tooltip += `Course: ${slotData.course}\n`;
+                        if (slotData.instructor) tooltip += `Instructor: ${slotData.instructor}`;
+                        
+                        displayText += '<br><div class="slot-details">';
+                        if (slotData.course) displayText += `${slotData.course}`;
+                        if (slotData.instructor) displayText += `<br>${slotData.instructor}`;
+                        displayText += '</div>';
+                    }
+                    
+                    html += `<td class="slot-${status}" onclick="openModal('${room}', '${slot}')" title="${tooltip}">
+                        ${displayText}
+                    </td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody>';
+            document.getElementById('scheduleTable').innerHTML = html;
+        }
+
+        // Open edit modal
+        function openModal(room, slot) {
+            if (!currentBuilding || !isFirebaseInitialized) {
+                showNotification('Please select a building first');
+                return;
+            }
+            
+            currentRoom = room;
+            currentSlot = slot;
+            
+            const path = getFirebasePath(currentBuilding, currentDate, room, slot);
+            db.ref(path).once('value', (snapshot) => {
+                const data = snapshot.val() || { status: 'free' };
+                document.getElementById('statusSelect').value = data.status || 'free';
+                document.getElementById('courseInput').value = data.course || '';
+                document.getElementById('instructorInput').value = data.instructor || '';
+            });
+            
+            document.getElementById('editModal').classList.add('show');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('show');
+            currentRoom = null;
+            currentSlot = null;
+            document.getElementById('courseInput').value = '';
+            document.getElementById('instructorInput').value = '';
+        }
+
+        // Save slot
+        function saveSlot() {
+            if (!currentRoom || !currentSlot || !isFirebaseInitialized) {
+                showNotification('Error: Unable to save. Please try again.');
+                return;
+            }
+            
+            const newStatus = document.getElementById('statusSelect').value;
+            const course = document.getElementById('courseInput').value.trim();
+            const instructor = document.getElementById('instructorInput').value.trim();
+            
+            const path = getFirebasePath(currentBuilding, currentDate, currentRoom, currentSlot);
+            const slotData = {
+                status: newStatus,
+                course: course || null,
+                instructor: instructor || null,
+                lastUpdated: firebase.database.ServerValue.TIMESTAMP
+            };
+            
+            db.ref(path).set(slotData)
+                .then(() => {
+                    closeModal();
+                    showNotification(`✅ ${currentRoom} - ${currentSlot} updated successfully!`);
+                })
+                .catch((error) => {
+                    console.error('Error saving slot:', error);
+                    showNotification('❌ Error updating slot. Please try again.');
+                });
+        }
+
+        // Refresh schedule
+        function refreshSchedule() {
+            if (currentBuilding) {
+                loadBuilding(currentBuilding, buildings[currentBuilding].name);
+                showNotification('🔄 Schedule refreshed');
+            } else {
+                showNotification('Please select a building first');
+            }
+        }
+
+        // Export schedule
+        function exportSchedule() {
+            if (!currentBuilding || !isFirebaseInitialized) {
+                showNotification('Please select a building first');
+                return;
+            }
+
+            const path = `schedules/${currentBuilding}/${currentDate}`;
+            db.ref(path).once('value', (snapshot) => {
+                const data = snapshot.val() || {};
+                const jsonStr = JSON.stringify(data, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `schedule_${currentBuilding}_${currentDate}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showNotification('📥 Schedule exported successfully!');
+            }).catch((error) => {
+                console.error('Error exporting:', error);
+                showNotification('❌ Error exporting schedule');
+            });
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            document.getElementById('notificationBody').textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Close notification
+        function closeNotification() {
+            document.getElementById('notification').classList.remove('show');
+        }
+
+        // Close modal on outside click
+        document.getElementById('editModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editModal') {
+                closeModal();
+            }
+        });
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            if (scheduleListener) {
+                scheduleListener.off();
+            }
+        });
+    </script>
+</body>
+</html>
